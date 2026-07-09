@@ -1,0 +1,46 @@
+package com.camertrack.location_engine_poc.engine.domain
+
+enum class EngineEventType {
+    ENGINE_STATE_CHANGED,
+    SERVICE_STARTED,
+    SERVICE_STOPPED,
+    SERVICE_CREATED,
+    SERVICE_DESTROYED,
+    LOCATION_RECEIVED,
+    LOCATION_PERSISTED,
+    WARNING,
+    ERROR,
+    // Sprint 5 : événements de synchronisation
+    SYNC_STARTED,
+    BATCH_SENT,
+    BATCH_ACKNOWLEDGED,
+    SYNC_COMPLETED,
+    SYNC_FAILED,
+    SYNC_STATS_UPDATED,
+    // Sprint 6 : SOS events
+    SOS_TRIGGERED,
+    SOS_SENT,
+    SOS_ACKNOWLEDGED,
+    SOS_FAILED,
+    // Sprint 7 : Resilience events
+    ENGINE_RESTARTED,
+    ENGINE_RECOVERED,
+    GPS_ENABLED,
+    GPS_DISABLED,
+    NETWORK_AVAILABLE,
+    NETWORK_LOST,
+    PERMISSION_REVOKED,
+    // Sprint 8 : Security and Authentication events
+    AUTHENTICATION_REQUIRED,
+    TOKEN_REFRESH_STARTED,
+    TOKEN_REFRESH_SUCCESS,
+    TOKEN_REFRESH_FAILED,
+    AUTHORIZATION_FAILED,
+    SECURITY_STATS_UPDATED,
+    // Sprint 9 : Provisioning
+    BRACELET_IDENTIFIER_GENERATED,
+    QR_DISPLAYED,
+    PARENT_ASSOCIATED,
+    PROVISIONING_COMPLETED,
+    PROVISIONING_FAILED
+}
