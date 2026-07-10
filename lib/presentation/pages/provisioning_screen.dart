@@ -1,5 +1,8 @@
+import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../core/config/app_config.dart';
 import '../../data/engine/location_engine_client.dart';
 import '../../domain/engine/engine_envelope.dart';
 import '../../domain/engine/engine_event_type.dart';
@@ -47,6 +50,49 @@ class _ProvisioningScreenState extends State<ProvisioningScreen> {
       setState(() {
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _checkStatusFromApi() async {
+    setState(() {
+      _isLoading = true;
+    });
+    try {
+      final url = Uri.parse('${AppConfig.apiBaseUrl}/api/bracelets/status/$_identifiantUnique');
+      final request = await HttpClient().getUrl(url);
+      final response = await request.close();
+      final responseBody = await response.transform(utf8.decoder).join();
+      final data = json.decode(responseBody);
+
+      if (data['status'] == 'ASSOCIATED') {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Succès : Statut ASSOCIATED !')),
+          );
+        }
+        await _client.mockProvisioningSuccess(
+          accessToken: data['accessToken'] as String?,
+          refreshToken: data['refreshToken'] as String?,
+        );
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Statut actuel : ${data['status']}')),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur : $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -146,6 +192,15 @@ class _ProvisioningScreenState extends State<ProvisioningScreen> {
               foregroundColor: Colors.white,
             ),
             child: const Text('SIMULER LE SCAN PARENT'),
+          ),
+          const SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: _checkStatusFromApi,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF1F6FEB),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('VÉRIFIER LE STATUT DE VALIDATION'),
           ),
         ],
       );

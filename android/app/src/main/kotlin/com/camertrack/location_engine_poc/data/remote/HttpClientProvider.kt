@@ -22,8 +22,15 @@ class HttpClientProvider(
 ) {
 
     init {
-        require(baseUrl.startsWith("https://")) {
-            "Sécurité: Toutes les communications doivent s'effectuer via HTTPS. URL invalide: $baseUrl"
+        val isLocalOrDebug = baseUrl.startsWith("http://localhost") ||
+                baseUrl.startsWith("http://127.0.0.1") ||
+                baseUrl.startsWith("http://10.0.2.2") ||
+                baseUrl.startsWith("http://192.168.") ||
+                baseUrl.startsWith("http://172.") ||
+                baseUrl.startsWith("http://10.")
+
+        require(baseUrl.startsWith("https://") || isLocalOrDebug) {
+            "Sécurité: Toutes les communications doivent s'effectuer via HTTPS en production. URL invalide: $baseUrl"
         }
     }
 

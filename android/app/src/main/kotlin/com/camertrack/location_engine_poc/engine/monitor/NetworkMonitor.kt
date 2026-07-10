@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.Build
 import com.camertrack.location_engine_poc.engine.LocationEngineState
 import com.camertrack.location_engine_poc.engine.domain.EngineEnvelope
 import com.camertrack.location_engine_poc.engine.domain.EngineEventType
@@ -39,12 +40,44 @@ class NetworkMonitor(private val context: Context, private val sessionId: String
         }
     }
 
+    private fun isConnected(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val activeNetwork = connectivityManager.activeNetwork ?: return false
+            val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork) ?: return false
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        } else {
+            @Suppress("DEPRECATION")
+            val activeNetworkInfo = connectivityManager.activeNetworkInfo
+            @Suppress("DEPRECATION")
+            activeNetworkInfo?.isConnected == true
+        }
+    }
+
     fun start() {
         if (isRegistered) return
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
-        connectivityManager.registerNetworkCallback(request, networkCallback)
+
+        // Vérification et émission immédiate si déjà connecté (évite d'attendre un changement d'état)
+        if (isConnected()) {
+            LocationEngineLogger.i("NetworkMonitor: Réseau déjà disponible au démarrage.")
+            LocationEngineState.emitEvent(
+                EngineEnvelope(
+                    type = EngineEventType.NETWORK_AVAILABLE,
+                    source = "NetworkMonitor",
+                    engineSessionId = sessionId
+                )
+            )
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            connectivityManager.registerDefaultNetworkCallback(networkCallback)
+        } else {
+            val request = NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build()
+            connectivityManager.registerNetworkCallback(request, networkCallback)
+        }
         isRegistered = true
     }
 

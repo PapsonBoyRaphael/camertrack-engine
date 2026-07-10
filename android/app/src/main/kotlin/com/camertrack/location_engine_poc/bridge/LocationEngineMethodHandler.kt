@@ -105,7 +105,9 @@ class LocationEngineMethodHandler(
     }
 
     private fun handleMockProvisioningSuccess(call: MethodCall, result: MethodChannel.Result) {
-        registrationManager.mockProvisioningSuccess()
+        val accessToken = call.argument<String>("accessToken")
+        val refreshToken = call.argument<String>("refreshToken")
+        registrationManager.mockProvisioningSuccess(accessToken, refreshToken)
         
         // Démarrage automatique du moteur après un provisioning réussi (Simulé)
         // Mais techniquement le ForegroundService peut déjà être en cours.

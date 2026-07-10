@@ -77,9 +77,9 @@ class RegistrationManager(
      * Méthode de simulation pour le PoC. 
      * Invoquée quand l'utilisateur clique sur "SIMULER LE SCAN PARENT" côté Flutter.
      */
-    fun mockProvisioningSuccess() {
+    fun mockProvisioningSuccess(accessToken: String? = null, refreshToken: String? = null) {
         CoroutineScope(Dispatchers.IO).launch {
-            LocationEngineLogger.d("Simulation du scan parent...")
+            LocationEngineLogger.d("Traitement du succès de l'enrôlement...")
             _activationState.value = ActivationState.ParentLinked
             
             LocationEngineState.emitEvent(EngineEnvelope(
@@ -87,17 +87,18 @@ class RegistrationManager(
                 source = "RegistrationManager"
             ))
             
-            // Simuler un délai réseau
-            delay(1500)
+            // Simuler un délai réseau si aucun token réel n'est passé
+            if (accessToken == null) {
+                delay(1500)
+            }
             
-            // Simuler la réception des tokens
-            val mockAccess = "mock_access_token_${identityManager.getIdentifiantUnique()}"
-            val mockRefresh = "mock_refresh_token"
+            val finalAccess = accessToken ?: "mock_access_token_${identityManager.getIdentifiantUnique()}"
+            val finalRefresh = refreshToken ?: "mock_refresh_token"
             
-            tokenStore.saveTokens(mockAccess, mockRefresh)
+            tokenStore.saveTokens(finalAccess, finalRefresh)
             provisioningState = ProvisioningState.PROVISIONED
             
-            LocationEngineLogger.d("Provisioning réussi avec succès (Simulé)")
+            LocationEngineLogger.d("Provisioning réussi avec succès (Simulé: ${accessToken == null})")
             _activationState.value = ActivationState.ProvisioningSuccess
             
             LocationEngineState.emitEvent(EngineEnvelope(

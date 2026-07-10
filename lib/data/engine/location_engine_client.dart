@@ -107,9 +107,12 @@ class LocationEngineClient {
     }
   }
 
-  Future<EngineResponse> mockProvisioningSuccess() async {
+  Future<EngineResponse> mockProvisioningSuccess({String? accessToken, String? refreshToken}) async {
     try {
-      final result = await _methodChannel.invokeMapMethod<String, dynamic>('mockProvisioningSuccess');
+      final result = await _methodChannel.invokeMapMethod<String, dynamic>('mockProvisioningSuccess', {
+        if (accessToken != null) 'accessToken': accessToken,
+        if (refreshToken != null) 'refreshToken': refreshToken,
+      });
       return EngineResponse.fromMap(result ?? {});
     } on PlatformException catch (e) {
       return EngineResponse(

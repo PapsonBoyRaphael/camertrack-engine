@@ -16,7 +16,7 @@ import java.io.IOException
  * Utilise OkHttp pour le transport et Moshi pour la sérialisation JSON.
  *
  * @param client Client OkHttp configuré (timeout, intercepteurs)
- * @param baseUrl URL de base de l'API (ex: "https://api.camertrack.cm")
+ * @param baseUrl URL de base de l'API (ex: "httpns://api.camertrack.cm")
  */
 class LocationApiServiceImpl(
     private val client: OkHttpClient,

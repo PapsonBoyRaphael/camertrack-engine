@@ -36,5 +36,5 @@ object SyncConfig {
     const val WRITE_TIMEOUT_S = 30L
 
     /** URL de base de l'API backend (placeholder — à remplacer avant Sprint 9). */
-    const val API_BASE_URL = "https://api.camertrack.cm"
+    const val API_BASE_URL = "http://192.168.50.69:3000"
 }
