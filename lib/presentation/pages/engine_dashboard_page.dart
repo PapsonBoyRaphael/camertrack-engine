@@ -130,6 +130,7 @@ class _EngineDashboardPageState extends State<EngineDashboardPage>
             break;
           case EngineEventType.gpsDisabled:
             _isGpsEnabled = false;
+            _client.requestGpsActivation();
             break;
           case EngineEventType.networkAvailable:
             _isNetworkOnline = true;
@@ -414,7 +415,14 @@ class _EngineDashboardPageState extends State<EngineDashboardPage>
                 children: [
                   _buildMiniBadge('Service', _status == EngineStatus.running),
                   const SizedBox(width: 4),
-                  _buildMiniBadge('GPS', _isGpsEnabled),
+                  GestureDetector(
+                    onTap: () {
+                      if (!_isGpsEnabled) {
+                        _client.requestGpsActivation();
+                      }
+                    },
+                    child: _buildMiniBadge('GPS', _isGpsEnabled),
+                  ),
                   const SizedBox(width: 4),
                   _buildMiniBadge('Net', _isNetworkOnline),
                   const SizedBox(width: 4),

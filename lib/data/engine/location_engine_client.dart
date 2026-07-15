@@ -75,6 +75,22 @@ class LocationEngineClient {
     }
   }
 
+  Future<EngineResponse> requestGpsActivation() async {
+    try {
+      final result = await _methodChannel.invokeMapMethod<String, dynamic>('requestGpsActivation');
+      return EngineResponse.fromMap(result ?? {});
+    } on PlatformException catch (e) {
+      return EngineResponse(
+        success: false,
+        status: EngineStatus.error,
+        engineVersion: 'unknown',
+        message: e.message ?? 'Unknown error',
+        errorCode: e.code,
+        capabilities: {},
+      );
+    }
+  }
+
   Future<EngineResponse> getActivationState() async {
     try {
       final result = await _methodChannel.invokeMapMethod<String, dynamic>('getActivationState');

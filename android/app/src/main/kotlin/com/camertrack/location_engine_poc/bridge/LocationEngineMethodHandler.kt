@@ -59,6 +59,7 @@ class LocationEngineMethodHandler(
             "stop"       -> handleStop(call, result)
             "status"     -> handleStatus(call, result)
             "triggerSos" -> handleTriggerSos(call, result)
+            "requestGpsActivation" -> handleRequestGpsActivation(call, result)
             "getActivationState" -> handleGetActivationState(call, result)
             "startProvisioning" -> handleStartProvisioning(call, result)
             "mockProvisioningSuccess" -> handleMockProvisioningSuccess(call, result)
@@ -229,6 +230,71 @@ class LocationEngineMethodHandler(
         }
     }
 
+    private fun handleRequestGpsActivation(call: MethodCall, result: MethodChannel.Result) {
+        preflight.checkLocationSettings { preflightResult ->
+            when (preflightResult) {
+                is LocationPreflightChecker.PreflightResult.OK -> {
+                    result.success(EngineMappers.toMap(EngineResponse(
+                        success = true,
+                        status  = LocationEngineState.status.value,
+                        message = "GPS is already enabled."
+                    )))
+                }
+
+                is LocationPreflightChecker.PreflightResult.LocationDisabled -> {
+                    LocationEngineLogger.w("GPS désactivé — ouverture de la boîte système Google.")
+                    pendingResult = result
+                    val activity = activityRef.get()
+                    if (activity == null) {
+                        pendingResult = null
+                        result.success(EngineMappers.toMap(EngineResponse(
+                            success   = false,
+                            status    = LocationEngineState.status.value,
+                            message   = "Activity is no longer available.",
+                            errorCode = "LOCATION_NOT_RESOLVABLE"
+                        )))
+                        return@checkLocationSettings
+                    }
+                    try {
+                        preflightResult.exception.startResolutionForResult(
+                            activity,
+                            LocationPreflightChecker.REQUEST_CHECK_SETTINGS
+                        )
+                    } catch (e: IntentSender.SendIntentException) {
+                        pendingResult = null
+                        LocationEngineLogger.e("Impossible d'ouvrir la boîte système GPS.", e)
+                        result.success(EngineMappers.toMap(EngineResponse(
+                            success   = false,
+                            status    = LocationEngineState.status.value,
+                            message   = "Could not open GPS settings dialog.",
+                            errorCode = "LOCATION_NOT_RESOLVABLE"
+                        )))
+                    }
+                }
+
+                is LocationPreflightChecker.PreflightResult.LocationNotResolvable -> {
+                    LocationEngineLogger.w("GPS non résolvable.")
+                    result.success(EngineMappers.toMap(EngineResponse(
+                        success   = false,
+                        status    = LocationEngineState.status.value,
+                        message   = "Location services cannot be enabled on this device.",
+                        errorCode = "LOCATION_NOT_RESOLVABLE"
+                    )))
+                }
+
+                is LocationPreflightChecker.PreflightResult.PermissionsDenied -> {
+                    LocationEngineLogger.w("Permissions manquantes lors de la demande d'activation GPS.")
+                    result.success(EngineMappers.toMap(EngineResponse(
+                        success   = false,
+                        status    = LocationEngineState.status.value,
+                        message   = "Permissions are missing.",
+                        errorCode = "PERMISSIONS_DENIED"
+                    )))
+                }
+            }
+        }
+    }
+
     /**
      * Appelé par [MainActivity.onActivityResult] lorsque l'utilisateur
      * a répondu à la boîte système "Activer la localisation".
@@ -239,19 +305,29 @@ class LocationEngineMethodHandler(
         val pending = pendingResult ?: return
         pendingResult = null
 
+        val currentStatus = LocationEngineState.status.value
+
         if (resultCode == Activity.RESULT_OK) {
-            LocationEngineLogger.d("GPS activé par l'utilisateur → démarrage du service.")
-            launchService()
-            pending.success(EngineMappers.toMap(EngineResponse(
-                success = true,
-                status  = EngineStatus.STARTING,
-                message = "GPS enabled by user. Foreground Service initialization requested."
-            )))
+            LocationEngineLogger.d("GPS activé par l'utilisateur.")
+            if (currentStatus != EngineStatus.RUNNING && currentStatus != EngineStatus.STARTING) {
+                launchService()
+                pending.success(EngineMappers.toMap(EngineResponse(
+                    success = true,
+                    status  = EngineStatus.STARTING,
+                    message = "GPS enabled by user. Foreground Service initialization requested."
+                )))
+            } else {
+                pending.success(EngineMappers.toMap(EngineResponse(
+                    success = true,
+                    status  = currentStatus,
+                    message = "GPS enabled by user."
+                )))
+            }
         } else {
             LocationEngineLogger.w("L'utilisateur a refusé d'activer le GPS.")
             pending.success(EngineMappers.toMap(EngineResponse(
                 success   = false,
-                status    = EngineStatus.STOPPED,
+                status    = currentStatus,
                 message   = "Location services are disabled. Please enable GPS to use the engine.",
                 errorCode = "GPS_DIALOG_DISMISSED"
             )))
